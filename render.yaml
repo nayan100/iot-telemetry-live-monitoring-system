@@ -1,0 +1,72 @@
+services:
+  - type: web
+    name: iot-telemetry-backend
+    runtime: docker
+    plan: free
+    branch: prod
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /readyz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: MQTT_BROKER_URL
+        value: ssl://g2ffd41b.ala.asia-southeast1.emqxsl.com:8883
+      - key: MQTT_NAMESPACE
+        sync: false
+      - key: MQTT_QOS
+        value: "1"
+      - key: MQTT_USERNAME
+        sync: false
+      - key: MQTT_PASSWORD
+        sync: false
+      - key: MQTT_TLS_CA_CERT_PEM
+        sync: false
+      - key: MQTT_TLS_INSECURE_SKIP_VERIFY
+        value: "false"
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false
+      - key: RETENTION_HOURS
+        value: "24"
+      - key: LOG_LEVEL
+        value: info
+
+  - type: web
+    name: iot-telemetry-simulator
+    runtime: docker
+    plan: free
+    branch: prod
+    rootDir: simulator
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: MQTT_BROKER_URL
+        value: ssl://g2ffd41b.ala.asia-southeast1.emqxsl.com:8883
+      - key: MQTT_NAMESPACE
+        sync: false
+      - key: MQTT_QOS
+        value: "1"
+      - key: MQTT_USERNAME
+        sync: false
+      - key: MQTT_PASSWORD
+        sync: false
+      - key: MQTT_TLS_CA_CERT_PEM
+        sync: false
+      - key: MQTT_TLS_INSECURE_SKIP_VERIFY
+        value: "false"
+      - key: SIM_DEVICE_COUNT
+        value: "5"
+      - key: SIM_PUBLISH_INTERVAL
+        value: "5s"
+      - key: SIM_BACKFILL_MINUTES
+        value: "0"
+      - key: GEO_MIN_LAT
+        value: "12.85"
+      - key: GEO_MAX_LAT
+        value: "13.10"
+      - key: GEO_MIN_LON
+        value: "77.45"
+      - key: GEO_MAX_LON
+        value: "77.75"
+      - key: LOG_LEVEL
+        value: info

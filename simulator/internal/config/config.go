@@ -25,7 +25,9 @@ type Config struct {
 	MQTTUsername              string
 	MQTTPassword              string
 	MQTTTLSCAFile             string
+	MQTTTLSCAPEM              string
 	MQTTTLSInsecureSkipVerify bool
+	HealthAddr                string
 	DeviceCount               int
 	PublishInterval           time.Duration
 	BackfillMinutes           int
@@ -42,6 +44,8 @@ func Load() (Config, error) {
 		MQTTUsername:    getEnv("MQTT_USERNAME", ""),
 		MQTTPassword:    os.Getenv("MQTT_PASSWORD"),
 		MQTTTLSCAFile:   getEnv("MQTT_TLS_CA_CERT", ""),
+		MQTTTLSCAPEM:    os.Getenv("MQTT_TLS_CA_CERT_PEM"),
+		HealthAddr:      resolveHealthAddr(os.Getenv("SIM_HEALTH_ADDR"), os.Getenv("PORT")),
 		DeviceCount:     5,
 		PublishInterval: 5 * time.Second,
 		BackfillMinutes: 0,
@@ -150,6 +154,19 @@ func parseFloatEnv(key string, fallback float64) (float64, error) {
 		return 0, fmt.Errorf("invalid %s %q: %w", key, val, err)
 	}
 	return parsed, nil
+}
+
+func resolveHealthAddr(healthAddr, port string) string {
+	if v := strings.TrimSpace(healthAddr); v != "" {
+		return v
+	}
+	if p := strings.TrimSpace(port); p != "" {
+		if strings.HasPrefix(p, ":") {
+			return p
+		}
+		return ":" + p
+	}
+	return ""
 }
 
 func getEnv(key, fallback string) string {

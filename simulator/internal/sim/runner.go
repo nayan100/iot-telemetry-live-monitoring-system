@@ -56,8 +56,8 @@ func NewRunner(cfg config.Config, logger *slog.Logger) (*Runner, error) {
 	if cfg.MQTTPassword != "" {
 		opts.SetPassword(cfg.MQTTPassword)
 	}
-	if UsesTLS(cfg.MQTTBrokerURL, cfg.MQTTTLSCAFile) {
-		tlsCfg, err := BuildTLSConfig(cfg.MQTTTLSCAFile, cfg.MQTTTLSInsecureSkipVerify)
+	if UsesTLS(cfg.MQTTBrokerURL, cfg.MQTTTLSCAFile, cfg.MQTTTLSCAPEM) {
+		tlsCfg, err := BuildTLSConfig(cfg.MQTTTLSCAFile, cfg.MQTTTLSCAPEM, cfg.MQTTTLSInsecureSkipVerify)
 		if err != nil {
 			return nil, fmt.Errorf("configure simulator mqtt tls: %w", err)
 		}

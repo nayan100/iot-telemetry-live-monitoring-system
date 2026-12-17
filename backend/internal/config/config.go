@@ -12,6 +12,7 @@ import (
 // Config holds backend runtime settings loaded from environment variables.
 type Config struct {
 	HTTPAddr                  string
+	CORSAllowedOrigin         string
 	DatabaseURL               string
 	MQTTBrokerURL             string
 	MQTTNamespace             string
@@ -19,6 +20,7 @@ type Config struct {
 	MQTTUsername              string
 	MQTTPassword              string
 	MQTTTLSCAFile             string
+	MQTTTLSCAPEM              string
 	MQTTTLSInsecureSkipVerify bool
 	RetentionHours            int
 	Workers                   int
@@ -27,18 +29,21 @@ type Config struct {
 
 // Load reads and validates backend environment configuration.
 func Load() (Config, error) {
+	httpAddr := resolveHTTPAddr(os.Getenv("HTTP_ADDR"), os.Getenv("PORT"), ":8080")
 	cfg := Config{
-		HTTPAddr:       getEnv("HTTP_ADDR", ":8080"),
-		DatabaseURL:    getEnv("DATABASE_URL", "postgres://iot_user:iot_secret_password@localhost:5432/iot_telemetry?sslmode=disable"),
-		MQTTBrokerURL:  getEnv("MQTT_BROKER_URL", "tcp://broker.emqx.io:1883"),
-		MQTTNamespace:  strings.Trim(getEnv("MQTT_NAMESPACE", "iot-assessment/local-dev"), "/"),
-		MQTTQoS:        1,
-		MQTTUsername:   getEnv("MQTT_USERNAME", ""),
-		MQTTPassword:   os.Getenv("MQTT_PASSWORD"),
-		MQTTTLSCAFile:  getEnv("MQTT_TLS_CA_CERT", ""),
-		RetentionHours: 24,
-		Workers:        4,
-		LogLevel:       parseLogLevel(getEnv("LOG_LEVEL", "info")),
+		HTTPAddr:          httpAddr,
+		CORSAllowedOrigin: getEnv("CORS_ALLOWED_ORIGIN", "*"),
+		DatabaseURL:       getEnv("DATABASE_URL", "postgres://iot_user:iot_secret_password@localhost:5432/iot_telemetry?sslmode=disable"),
+		MQTTBrokerURL:     getEnv("MQTT_BROKER_URL", "tcp://broker.emqx.io:1883"),
+		MQTTNamespace:     strings.Trim(getEnv("MQTT_NAMESPACE", "iot-assessment/local-dev"), "/"),
+		MQTTQoS:           1,
+		MQTTUsername:      getEnv("MQTT_USERNAME", ""),
+		MQTTPassword:      os.Getenv("MQTT_PASSWORD"),
+		MQTTTLSCAFile:     getEnv("MQTT_TLS_CA_CERT", ""),
+		MQTTTLSCAPEM:      os.Getenv("MQTT_TLS_CA_CERT_PEM"),
+		RetentionHours:    24,
+		Workers:           4,
+		LogLevel:          parseLogLevel(getEnv("LOG_LEVEL", "info")),
 	}
 
 	if rawSkip := os.Getenv("MQTT_TLS_INSECURE_SKIP_VERIFY"); rawSkip != "" {
@@ -83,6 +88,19 @@ func Load() (Config, error) {
 // RetentionDuration converts RetentionHours to a time.Duration.
 func (c Config) RetentionDuration() time.Duration {
 	return time.Duration(c.RetentionHours) * time.Hour
+}
+
+func resolveHTTPAddr(httpAddr, port, fallback string) string {
+	if v := strings.TrimSpace(httpAddr); v != "" {
+		return v
+	}
+	if p := strings.TrimSpace(port); p != "" {
+		if strings.HasPrefix(p, ":") {
+			return p
+		}
+		return ":" + p
+	}
+	return fallback
 }
 
 func getEnv(key, fallback string) string {

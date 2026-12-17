@@ -56,6 +56,7 @@ func main() {
 		os.Exit(1)
 	}
 	apiServer := api.NewServer(store, hub, consumer, logger)
+	apiServer.SetCORSOrigin(cfg.CORSAllowedOrigin)
 
 	httpServer := &http.Server{
 		Addr:              cfg.HTTPAddr,

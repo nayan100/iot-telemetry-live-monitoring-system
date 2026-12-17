@@ -1,4 +1,9 @@
-CREATE EXTENSION IF NOT EXISTS timescaledb;
+DO $$
+BEGIN
+    CREATE EXTENSION IF NOT EXISTS timescaledb;
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'timescaledb extension unavailable; continuing with standard PostgreSQL';
+END $$;
 
 CREATE TABLE IF NOT EXISTS devices (
     device_id          TEXT PRIMARY KEY,
@@ -20,12 +25,17 @@ CREATE TABLE IF NOT EXISTS telemetry (
     longitude     DOUBLE PRECISION NOT NULL
 );
 
-SELECT create_hypertable(
-    'telemetry',
-    'recorded_at',
-    chunk_time_interval => INTERVAL '1 day',
-    if_not_exists => TRUE
-);
+DO $$
+BEGIN
+    PERFORM create_hypertable(
+        'telemetry',
+        'recorded_at',
+        chunk_time_interval => INTERVAL '1 day',
+        if_not_exists => TRUE
+    );
+EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'create_hypertable skipped; using standard PostgreSQL table and B-Tree index';
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_telemetry_device_time_desc
     ON telemetry (device_id, recorded_at DESC);

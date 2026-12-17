@@ -1,9 +1,9 @@
+import { resolveApiBaseUrl } from '../config/mapConfig';
 import type { DeviceSummary, TelemetryPoint } from '../types/telemetry';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
-
 export async function fetchDevices(signal?: AbortSignal): Promise<DeviceSummary[]> {
-  const res = await fetch(`${API_BASE}/api/v1/devices`, { signal });
+  const apiBase = resolveApiBaseUrl();
+  const res = await fetch(`${apiBase}/api/v1/devices`, { signal });
   if (!res.ok) {
     throw new Error(`Failed to fetch devices (${res.status})`);
   }
@@ -16,9 +16,10 @@ export async function fetchDeviceHistory(
   windowParam = '1h',
   signal?: AbortSignal
 ): Promise<TelemetryPoint[]> {
+  const apiBase = resolveApiBaseUrl();
   const encodedId = encodeURIComponent(deviceId);
   const res = await fetch(
-    `${API_BASE}/api/v1/devices/${encodedId}/telemetry?window=${encodeURIComponent(windowParam)}`,
+    `${apiBase}/api/v1/devices/${encodedId}/telemetry?window=${encodeURIComponent(windowParam)}`,
     { signal }
   );
   if (!res.ok) {

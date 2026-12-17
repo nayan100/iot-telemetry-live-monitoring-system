@@ -93,12 +93,14 @@ All services (`db`, `backend`, `frontend`, `simulator`) running and passing Dock
 │   ├── ARCHITECTURE.md          # Architecture, Mermaid diagrams, tradeoffs & DDL schema
 │   ├── REQUIREMENTS.md          # Full FR, NFR & Feature matrix (Frontend, Backend, DevOps)
 │   ├── API_AND_OPERATIONS.md    # REST/WS API contracts, env reference & runbooks
+│   ├── CLOUD_DEPLOY.md          # $0/month cloud hosting guide (Vercel + Render + Neon/Supabase)
 │   └── Full Stack IoT Engineering Assignment Specification_v1.0 (4).pdf
 ├── simulator/                   # Part 1: Multi-Instance Go IoT Device Simulator
 ├── backend/                     # Part 2A: Go MQTT Ingest, REST API & WebSocket Hub
-├── frontend/                    # Part 2C: React + Leaflet + Recharts Dashboard
+├── frontend/                    # Part 2C: React + Leaflet + Recharts Dashboard (includes vercel.json)
 ├── mosquitto/                   # Optional local Eclipse Mosquitto configuration
 ├── certs/                       # Place emqxsl-ca.crt here for EMQX Cloud TLS (gitignored)
+├── render.yaml                  # Render Free Blueprint (iot-backend + iot-simulator)
 ├── docker-compose.yml           # Unified orchestration with healthchecks
 ├── .env.example                 # Documented environment template
 └── README.md
@@ -111,6 +113,7 @@ All services (`db`, `backend`, `frontend`, `simulator`) running and passing Dock
 - [Architecture, State/Flow Diagrams & Schema](docs/ARCHITECTURE.md)
 - [Functional, Non-Functional Requirements & Features](docs/REQUIREMENTS.md)
 - [API Reference, Environment Config & Runbooks](docs/API_AND_OPERATIONS.md)
+- [Zero-Cost ($0/mo) Cloud Deployment Guide (`prod` branch)](docs/CLOUD_DEPLOY.md)
 
 ---
 

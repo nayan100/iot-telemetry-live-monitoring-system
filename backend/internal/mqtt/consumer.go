@@ -84,8 +84,8 @@ func NewConsumer(cfg config.Config, store storage.Repository, hub *stream.Hub, l
 	if cfg.MQTTPassword != "" {
 		opts.SetPassword(cfg.MQTTPassword)
 	}
-	if UsesTLS(cfg.MQTTBrokerURL, cfg.MQTTTLSCAFile) {
-		tlsCfg, err := BuildTLSConfig(cfg.MQTTTLSCAFile, cfg.MQTTTLSInsecureSkipVerify)
+	if UsesTLS(cfg.MQTTBrokerURL, cfg.MQTTTLSCAFile, cfg.MQTTTLSCAPEM) {
+		tlsCfg, err := BuildTLSConfig(cfg.MQTTTLSCAFile, cfg.MQTTTLSCAPEM, cfg.MQTTTLSInsecureSkipVerify)
 		if err != nil {
 			return nil, fmt.Errorf("configure backend mqtt tls: %w", err)
 		}
