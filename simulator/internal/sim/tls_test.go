@@ -5,23 +5,28 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/base64"
 	"encoding/pem"
 	"math/big"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
 
 func TestUsesTLS(t *testing.T) {
-	if UsesTLS("tcp://broker.emqx.io:1883", "") {
+	if UsesTLS("tcp://broker.emqx.io:1883", "", "") {
 		t.Fatal("expected tcp:// without CA cert not to enable TLS")
 	}
-	if !UsesTLS("ssl://g2ffd41b.ala.asia-southeast1.emqxsl.com:8883", "") {
+	if !UsesTLS("ssl://g2ffd41b.ala.asia-southeast1.emqxsl.com:8883", "", "") {
 		t.Fatal("expected ssl:// to enable TLS")
 	}
-	if !UsesTLS("tcp://localhost:1883", "/certs/emqxsl-ca.crt") {
+	if !UsesTLS("tcp://localhost:1883", "/certs/emqxsl-ca.crt", "") {
 		t.Fatal("expected CA path to enable TLS")
+	}
+	if !UsesTLS("tcp://localhost:1883", "", "-----BEGIN CERTIFICATE-----") {
+		t.Fatal("expected inline CA PEM to enable TLS")
 	}
 }
 
@@ -29,27 +34,45 @@ func TestBuildTLSConfig(t *testing.T) {
 	dir := t.TempDir()
 	validCA := filepath.Join(dir, "emqxsl-ca.crt")
 	badCA := filepath.Join(dir, "invalid.crt")
+	pemBytes := generateTestCAPEM(t)
 
-	if err := os.WriteFile(validCA, generateTestCAPEM(t), 0o600); err != nil {
+	if err := os.WriteFile(validCA, pemBytes, 0o600); err != nil {
 		t.Fatalf("write valid CA: %v", err)
 	}
 	if err := os.WriteFile(badCA, []byte("not-a-pem"), 0o600); err != nil {
 		t.Fatalf("write bad CA: %v", err)
 	}
 
-	cfg, err := BuildTLSConfig(validCA, false)
+	cfg, err := BuildTLSConfig(validCA, "", false)
 	if err != nil {
-		t.Fatalf("BuildTLSConfig valid failed: %v", err)
+		t.Fatalf("BuildTLSConfig valid file failed: %v", err)
 	}
 	if cfg.RootCAs == nil || cfg.InsecureSkipVerify {
 		t.Fatalf("unexpected TLS config: %+v", cfg)
 	}
 
-	if _, err := BuildTLSConfig(filepath.Join(dir, "missing.crt"), false); err == nil {
+	if _, err := BuildTLSConfig("", string(pemBytes), false); err != nil {
+		t.Fatalf("BuildTLSConfig inline raw PEM failed: %v", err)
+	}
+
+	escaped := strings.ReplaceAll(string(pemBytes), "\n", `\n`)
+	if _, err := BuildTLSConfig("", escaped, false); err != nil {
+		t.Fatalf("BuildTLSConfig escaped PEM failed: %v", err)
+	}
+
+	b64 := base64.StdEncoding.EncodeToString(pemBytes)
+	if _, err := BuildTLSConfig("", b64, false); err != nil {
+		t.Fatalf("BuildTLSConfig base64 PEM failed: %v", err)
+	}
+
+	if _, err := BuildTLSConfig(filepath.Join(dir, "missing.crt"), "", false); err == nil {
 		t.Fatal("expected error for missing CA file")
 	}
-	if _, err := BuildTLSConfig(badCA, false); err == nil {
+	if _, err := BuildTLSConfig(badCA, "", false); err == nil {
 		t.Fatal("expected error for invalid PEM CA file")
+	}
+	if _, err := BuildTLSConfig("", "invalid-pem", false); err == nil {
+		t.Fatal("expected error for invalid inline PEM")
 	}
 }
 

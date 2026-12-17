@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"iot-backend/internal/model"
@@ -20,29 +21,38 @@ type ReadinessChecker interface {
 
 // Server exposes REST endpoints and the live WebSocket stream.
 type Server struct {
-	store     storage.Repository
-	hub       *stream.Hub
-	readiness ReadinessChecker
-	logger    *slog.Logger
-	mux       *http.ServeMux
+	store      storage.Repository
+	hub        *stream.Hub
+	readiness  ReadinessChecker
+	logger     *slog.Logger
+	mux        *http.ServeMux
+	corsOrigin string
 }
 
 // NewServer constructs the HTTP router with all API and health routes.
 func NewServer(store storage.Repository, hub *stream.Hub, readiness ReadinessChecker, logger *slog.Logger) *Server {
 	s := &Server{
-		store:     store,
-		hub:       hub,
-		readiness: readiness,
-		logger:    logger,
-		mux:       http.NewServeMux(),
+		store:      store,
+		hub:        hub,
+		readiness:  readiness,
+		logger:     logger,
+		mux:        http.NewServeMux(),
+		corsOrigin: "*",
 	}
 	s.routes()
 	return s
 }
 
+// SetCORSOrigin configures the Access-Control-Allow-Origin response header.
+func (s *Server) SetCORSOrigin(origin string) {
+	if trimmed := strings.TrimSpace(origin); trimmed != "" {
+		s.corsOrigin = trimmed
+	}
+}
+
 // Handler returns the root HTTP handler wrapped in CORS middleware.
 func (s *Server) Handler() http.Handler {
-	return corsMiddleware(s.mux)
+	return corsMiddleware(s.corsOrigin, s.mux)
 }
 
 func (s *Server) routes() {
@@ -148,9 +158,12 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	_ = json.NewEncoder(w).Encode(payload)
 }
 
-func corsMiddleware(next http.Handler) http.Handler {
+func corsMiddleware(allowedOrigin string, next http.Handler) http.Handler {
+	if allowedOrigin == "" {
+		allowedOrigin = "*"
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		if r.Method == http.MethodOptions {

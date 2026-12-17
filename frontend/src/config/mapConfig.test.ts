@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MAP_TILE_URL, resolveMapTileUrl } from './mapConfig';
+import {
+  DEFAULT_MAP_TILE_URL,
+  resolveApiBaseUrl,
+  resolveMapTileUrl,
+  resolveWsUrl,
+} from './mapConfig';
 
 describe('resolveMapTileUrl', () => {
   it('returns default CARTO dark tile URL when no overrides or key exist', () => {
@@ -22,5 +27,25 @@ describe('resolveMapTileUrl', () => {
     expect(
       resolveMapTileUrl('https://api.maptiler.com/maps/dark/{z}/{x}/{y}.png?key={apiKey}', 'abc')
     ).toBe('https://api.maptiler.com/maps/dark/{z}/{x}/{y}.png?key=abc');
+  });
+});
+
+describe('resolveApiBaseUrl and resolveWsUrl', () => {
+  it('strips trailing slashes from API base URL', () => {
+    expect(resolveApiBaseUrl('https://iot-backend.onrender.com///')).toBe(
+      'https://iot-backend.onrender.com'
+    );
+  });
+
+  it('derives wss:// URL automatically from HTTPS API base URL', () => {
+    expect(resolveWsUrl('', 'https://iot-backend.onrender.com/')).toBe(
+      'wss://iot-backend.onrender.com/ws/telemetry'
+    );
+  });
+
+  it('uses explicit WS URL when provided', () => {
+    expect(
+      resolveWsUrl('wss://custom.example.com/ws/telemetry', 'https://ignored.example.com')
+    ).toBe('wss://custom.example.com/ws/telemetry');
   });
 });
