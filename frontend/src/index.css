@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Custom styling for permanent Leaflet telemetry overlay bubbles */
+.telemetry-tooltip.leaflet-tooltip {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.telemetry-tooltip.leaflet-tooltip-top::before {
+  display: none;
+}
+
+/* Custom sensor pin wrapper */
+.sensor-pin-icon {
+  background: transparent;
+  border: none;
+}
