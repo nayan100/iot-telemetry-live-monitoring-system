@@ -4,7 +4,7 @@ import type { ConnectionStatus, TelemetryPayload, WSMessage } from '../types/tel
 interface WSClientOptions {
   onStatusChange: (status: ConnectionStatus) => void;
   onTelemetry: (payload: TelemetryPayload) => void;
-  onReconnect: () => void;
+  onOpen: (isReconnect: boolean) => void;
 }
 
 export class TelemetryWSClient {
@@ -54,9 +54,7 @@ export class TelemetryWSClient {
       this.hasConnectedOnce = true;
       this.retryAttempt = 0;
       this.options.onStatusChange('connected');
-      if (wasReconnect) {
-        this.options.onReconnect();
-      }
+      this.options.onOpen(wasReconnect);
     };
 
     socket.onmessage = (event: MessageEvent<string>) => {

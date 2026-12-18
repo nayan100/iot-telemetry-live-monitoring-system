@@ -113,10 +113,13 @@ function MapBoundsController({ fitTrigger }: { fitTrigger: number }) {
 
 interface LiveMapProps {
   onSelectDevice: (deviceId: string) => void;
+  onRetrySync?: () => void;
 }
 
-export function LiveMap({ onSelectDevice }: LiveMapProps) {
+export function LiveMap({ onSelectDevice, onRetrySync }: LiveMapProps) {
   const deviceIds = useTelemetryStore((s) => s.deviceIds);
+  const hydrateError = useTelemetryStore((s) => s.hydrateError);
+  const connectionStatus = useTelemetryStore((s) => s.connectionStatus);
   const [fitTrigger, setFitTrigger] = React.useState(0);
   const tileUrl = React.useMemo(() => resolveMapTileUrl(), []);
 
@@ -151,14 +154,29 @@ export function LiveMap({ onSelectDevice }: LiveMapProps) {
       )}
 
       {deviceIds.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/90 px-6 py-4 text-center shadow-2xl backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
+          <div className="pointer-events-auto max-w-md rounded-xl border border-slate-800 bg-slate-900/95 px-6 py-4 text-center shadow-2xl backdrop-blur">
             <p className="text-sm font-medium text-slate-200">
-              Listening for IoT sensor telemetry...
+              {hydrateError
+                ? 'Waking telemetry backend & retrying...'
+                : connectionStatus === 'connected'
+                  ? 'Connected — waiting for sensor telemetry...'
+                  : 'Waking telemetry service & loading sensors...'}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Markers will appear automatically as soon as devices publish on MQTT.
+              {hydrateError
+                ? `Last response: ${hydrateError}. Free cloud instances may take 20–40s to wake.`
+                : 'Markers appear automatically once sensors publish or snapshot sync completes.'}
             </p>
+            {hydrateError && onRetrySync && (
+              <button
+                type="button"
+                onClick={onRetrySync}
+                className="mt-3 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-300 transition hover:bg-cyan-500/25"
+              >
+                Retry Now
+              </button>
+            )}
           </div>
         </div>
       )}

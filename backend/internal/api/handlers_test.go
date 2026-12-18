@@ -130,3 +130,38 @@ func TestAPIHandlers(t *testing.T) {
 		t.Fatalf("expected 404 on unknown device, got %d", resp404.StatusCode)
 	}
 }
+
+func TestCORSOriginNormalization(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	hub := stream.NewHub(logger)
+	repo := &mockRepo{}
+
+	srv := NewServer(repo, hub, mockReady(true), logger)
+	srv.SetCORSOrigin("https://iot-telemetry-live-monitoring-syste.vercel.app/, http://localhost:5173/")
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	// Matching Vercel Origin (no trailing slash) must receive exact non-slash ACAO
+	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/healthz", nil)
+	req.Header.Set("Origin", "https://iot-telemetry-live-monitoring-syste.vercel.app")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	resp.Body.Close()
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "https://iot-telemetry-live-monitoring-syste.vercel.app" {
+		t.Fatalf("expected exact origin without trailing slash, got %q", got)
+	}
+
+	// Non-matching Origin must not receive ACAO
+	reqBad, _ := http.NewRequest(http.MethodGet, ts.URL+"/healthz", nil)
+	reqBad.Header.Set("Origin", "https://evil.example.com")
+	respBad, err := http.DefaultClient.Do(reqBad)
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	respBad.Body.Close()
+	if got := respBad.Header.Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("expected empty ACAO for disallowed origin, got %q", got)
+	}
+}

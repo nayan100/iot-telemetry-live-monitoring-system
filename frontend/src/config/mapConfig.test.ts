@@ -3,6 +3,7 @@ import {
   DEFAULT_MAP_TILE_URL,
   resolveApiBaseUrl,
   resolveMapTileUrl,
+  resolveSimulatorHealthUrl,
   resolveWsUrl,
 } from './mapConfig';
 
@@ -47,5 +48,15 @@ describe('resolveApiBaseUrl and resolveWsUrl', () => {
     expect(
       resolveWsUrl('wss://custom.example.com/ws/telemetry', 'https://ignored.example.com')
     ).toBe('wss://custom.example.com/ws/telemetry');
+  });
+
+  it('resolves optional simulator health URL cleanly', () => {
+    expect(resolveSimulatorHealthUrl('')).toBe('');
+    expect(resolveSimulatorHealthUrl('https://iot-telemetry-simulator.onrender.com/')).toBe(
+      'https://iot-telemetry-simulator.onrender.com/healthz'
+    );
+    expect(resolveSimulatorHealthUrl('https://iot-telemetry-simulator.onrender.com/healthz')).toBe(
+      'https://iot-telemetry-simulator.onrender.com/healthz'
+    );
   });
 });

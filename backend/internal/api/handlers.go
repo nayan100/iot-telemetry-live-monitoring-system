@@ -158,12 +158,47 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	_ = json.NewEncoder(w).Encode(payload)
 }
 
-func corsMiddleware(allowedOrigin string, next http.Handler) http.Handler {
-	if allowedOrigin == "" {
-		allowedOrigin = "*"
+func parseAllowedOrigins(raw string) (wildcard bool, allowed map[string]struct{}, single string) {
+	allowed = make(map[string]struct{})
+	for _, part := range strings.Split(raw, ",") {
+		o := strings.TrimRight(strings.TrimSpace(part), "/")
+		if o == "" {
+			continue
+		}
+		if o == "*" {
+			return true, nil, "*"
+		}
+		allowed[o] = struct{}{}
+		if len(allowed) == 1 {
+			single = o
+		} else {
+			single = ""
+		}
 	}
+	if len(allowed) == 0 {
+		return true, nil, "*"
+	}
+	return false, allowed, single
+}
+
+func corsMiddleware(allowedOrigin string, next http.Handler) http.Handler {
+	wildcard, allowed, single := parseAllowedOrigins(allowedOrigin)
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)
+		if wildcard {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		} else {
+			w.Header().Add("Vary", "Origin")
+			reqOrigin := strings.TrimRight(strings.TrimSpace(r.Header.Get("Origin")), "/")
+			if reqOrigin != "" {
+				if _, ok := allowed[reqOrigin]; ok {
+					w.Header().Set("Access-Control-Allow-Origin", reqOrigin)
+				}
+			} else if single != "" {
+				w.Header().Set("Access-Control-Allow-Origin", single)
+			}
+		}
+
 		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		if r.Method == http.MethodOptions {
