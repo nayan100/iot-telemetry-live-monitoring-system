@@ -4,7 +4,19 @@ An end-to-end containerized IoT telemetry platform built with **Golang**, **Time
 
 ---
 
-## Quickstart
+## Live Production Deployment (`prod` Branch)
+
+| Service | Platform | Live URL |
+| :--- | :--- | :--- |
+| **Frontend Dashboard** | Vercel | [https://iot-telemetry-live-monitoring-syste.vercel.app](https://iot-telemetry-live-monitoring-syste.vercel.app/) |
+| **Backend API & WebSocket** | Render | [https://iot-telemetry-backend.onrender.com/readyz](https://iot-telemetry-backend.onrender.com/readyz) |
+| **IoT Device Simulator** | Render | [https://iot-telemetry-simulator.onrender.com/healthz](https://iot-telemetry-simulator.onrender.com/healthz) |
+
+> **Note on Render Free Tier:** Backend and simulator instances sleep after 15 minutes of inactivity and wake automatically (~20–40s) when the dashboard opens. See [Production Cloud Reference](docs/CLOUD_DEPLOY.md) for environment configuration.
+
+---
+
+## Local Quickstart
 
 1. **Configure environment variables:**
    ```bash
@@ -113,7 +125,7 @@ All services (`db`, `backend`, `frontend`, `simulator`) running and passing Dock
 - [Architecture, State/Flow Diagrams & Schema](docs/ARCHITECTURE.md)
 - [Functional, Non-Functional Requirements & Features](docs/REQUIREMENTS.md)
 - [API Reference, Environment Config & Runbooks](docs/API_AND_OPERATIONS.md)
-- [Zero-Cost ($0/mo) Cloud Deployment Guide (`prod` branch)](docs/CLOUD_DEPLOY.md)
+- [Production Cloud Reference (`prod` branch)](docs/CLOUD_DEPLOY.md)
 
 ---
 

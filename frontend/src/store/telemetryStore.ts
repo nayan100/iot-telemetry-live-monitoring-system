@@ -42,7 +42,10 @@ interface TelemetryState {
   selectedDeviceId: string | null;
   connectionStatus: ConnectionStatus;
   lastMessageAt: string | null;
+  devicesHydrated: boolean;
+  hydrateError: string | null;
   hydrateDevices: (devices: DeviceSummary[]) => void;
+  setHydrateError: (error: string | null) => void;
   ingestLiveTelemetry: (payload: TelemetryPayload, nowMs?: number) => void;
   setDeviceHistory: (deviceId: string, points: TelemetryPoint[], nowMs?: number) => void;
   setHistoryLoading: (deviceId: string, loading: boolean) => void;
@@ -58,6 +61,8 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   selectedDeviceId: null,
   connectionStatus: 'connecting',
   lastMessageAt: null,
+  devicesHydrated: false,
+  hydrateError: null,
 
   hydrateDevices: (devices) =>
     set((state) => {
@@ -80,8 +85,12 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
       return {
         deviceIds: idsChanged ? sortedIds : state.deviceIds,
         devicesById: nextDevices,
+        devicesHydrated: true,
+        hydrateError: null,
       };
     }),
+
+  setHydrateError: (hydrateError) => set({ hydrateError }),
 
   ingestLiveTelemetry: (payload, nowMs = Date.now()) =>
     set((state) => {
@@ -137,6 +146,8 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
         },
         historyByDevice: nextHistoryByDevice,
         lastMessageAt: payload.timestamp,
+        devicesHydrated: true,
+        hydrateError: null,
       };
     }),
 

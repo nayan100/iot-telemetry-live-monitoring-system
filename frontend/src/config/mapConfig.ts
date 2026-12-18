@@ -3,6 +3,7 @@ export interface RuntimeAppConfig {
   CARTO_API_KEY?: string;
   API_BASE_URL?: string;
   WS_URL?: string;
+  SIMULATOR_URL?: string;
 }
 
 declare global {
@@ -47,6 +48,23 @@ export function resolveWsUrl(
 
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/ws/telemetry`;
+}
+
+export function resolveSimulatorHealthUrl(overrideUrl?: string): string {
+  const runtimeCfg = typeof window !== 'undefined' ? window.__APP_CONFIG__ : undefined;
+  const raw = (
+    overrideUrl ??
+    runtimeCfg?.SIMULATOR_URL ??
+    import.meta.env.VITE_SIMULATOR_URL ??
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+
+  if (!raw) {
+    return '';
+  }
+  return raw.endsWith('/healthz') ? raw : `${raw}/healthz`;
 }
 
 export function resolveMapTileUrl(
